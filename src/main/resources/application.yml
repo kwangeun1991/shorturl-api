@@ -1,0 +1,63 @@
+spring:
+  application:
+    name: shorturl-api
+  datasource:
+    url: jdbc:h2:mem:shorturl;MODE=MySQL;DATABASE_TO_LOWER=TRUE
+    username: sa
+    password:
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: create-drop
+  cache:
+    type: caffeine
+    caffeine:
+      spec: maximumSize=10000,expireAfterWrite=10m
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  port: 8084
+
+app:
+  short-url:
+    base-url: http://localhost:8084
+    # 예시 도메인. 실제로는 회사 서비스 도메인만 넣는다.
+    allowed-hosts: example.com,.example.com,.example.org
+    default-ttl: 90d
+    click-counter: memory
+    flush-interval: 10s
+    flush-batch-size: 1000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+---
+spring:
+  config:
+    activate:
+      on-profile: docker
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:3306/${DB_NAME:shorturl}?serverTimezone=UTC&characterEncoding=UTF-8
+    username: ${DB_USER:app}
+    password: ${DB_PASSWORD:app}
+  jpa:
+    hibernate:
+      ddl-auto: update
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: 6379
+  cache:
+    type: redis
+    redis:
+      time-to-live: 10m
+      key-prefix: "shorturl:cache:"
+
+app:
+  short-url:
+    click-counter: redis
